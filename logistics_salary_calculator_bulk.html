@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logistics Company Salary Calculator - Bulk Edition</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .employee-form {
+            background: #f8f9ff;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #e8edff;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 2fr 1.5fr 1.5fr 1fr 1fr 0.5fr;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .add-employee-btn, .calculate-all-btn, .export-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .add-employee-btn {
+            background: #667eea;
+            color: white;
+            width: 100%;
+        }
+
+        .add-employee-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .calculate-all-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            margin-top: 20px;
+        }
+
+        .calculate-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .export-btn {
+            background: #10b981;
+            color: white;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            margin-top: 15px;
+        }
+
+        .export-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .remove-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: all 0.2s;
+        }
+
+        .remove-btn:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+
+        .employee-list {
+            margin-top: 30px;
+        }
+
+        .employee-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .employee-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .employee-name {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .employee-role {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .employee-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .detail-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .total-salary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .total-salary-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .total-salary-card .amount {
+            font-size: 2em;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8edff 100%);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #667eea;
+        }
+
+        .summary-card .title {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .value {
+            color: #667eea;
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .info-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h3 {
+            color: #f59e0b;
+            font-size: 1em;
+            margin-bottom: 8px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #92400e;
+        }
+
+        .info-box li {
+            margin-bottom: 5px;
+        }
+
+        .rate-reference {
+            background: #f0fdf4;
+            border: 2px solid #10b981;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .rate-reference h3 {
+            color: #10b981;
+            margin-bottom: 15px;
+        }
+
+        .rate-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .rate-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .rate-item strong {
+            color: #333;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .rate-item div {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+
+        @media (max-width: 1200px) {
+            .form-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        input[readonly] {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .packages-group {
+            display: none;
+        }
+
+        .packages-group.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚚 Logistics Salary Calculator - Bulk Edition</h1>
+        <p class="subtitle">Calculate salaries for multiple employees and export to Excel</p>
+
+        <div class="rate-reference">
+            <h3>💵 Salary Rates Reference</h3>
+            <div class="rate-grid">
+                <div class="rate-item">
+                    <strong>Jumia Rider</strong>
+                    <div>₦400 per package</div>
+                </div>
+                <div class="rate-item">
+                    <strong>Jumia Driver</strong>
+                    <div>₦200 per package</div>
+                    <div>₦60,000 base (prorated)</div>
+                </div>
+                <div class="rate-item">
+                    <strong>Temu Rider</strong>
+                    <div>₦200 per package</div>
+                    <div>₦20,000 base (prorated)</div>
+                </div>
+                <div class="rate-item">
+                    <strong>CDcare Driver</strong>
+                    <div>₦300 per package</div>
+                    <div>₦60,000 base (prorated)</div>
+                </div>
+                <div class="rate-item">
+                    <strong>Manager</strong>
+                    <div>₦150,000 fixed salary</div>
+                </div>
+                <div class="rate-item">
+                    <strong>Cleaner</strong>
+                    <div>₦40,000 fixed salary</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('add')">➕ Add Employees</button>
+            <button class="tab" onclick="switchTab('results')" id="resultsTab">📊 Results & Export</button>
+        </div>
+
+        <div id="addTab" class="tab-content active">
+            <div class="info-box">
+                <h3>📝 Instructions</h3>
+                <ul>
+                    <li>Add each employee's details below</li>
+                    <li>For Manager and Cleaner: Only name and days worked are required</li>
+                    <li>For others: Fill in all fields including packages delivered</li>
+                    <li>Click "Calculate All Salaries" when done to see results</li>
+                </ul>
+            </div>
+
+            <div class="employee-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="employeeName">Employee Name</label>
+                        <input type="text" id="employeeName" placeholder="Enter employee name">
+                    </div>
+                    <div class="form-group">
+                        <label for="company">Company/Role</label>
+                        <select id="company">
+                            <option value="">-- Select --</option>
+                            <option value="jumia">Jumia</option>
+                            <option value="temu">Temu</option>
+                            <option value="cdcare">CDcare</option>
+                            <option value="manager">Manager</option>
+                            <option value="cleaner">Cleaner</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="positionGroup" style="display: none;">
+                        <label for="position">Position</label>
+                        <select id="position">
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+                    <div class="form-group packages-group" id="packagesGroup">
+                        <label for="packages">Packages</label>
+                        <input type="number" id="packages" min="0" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="workingDays">Working Days</label>
+                        <input type="number" id="workingDays" min="1" max="31" placeholder="26">
+                    </div>
+                    <div class="form-group">
+                        <label for="daysWorked">Days Worked</label>
+                        <input type="number" id="daysWorked" min="0" max="31" placeholder="26">
+                    </div>
+                </div>
+                <button type="button" class="add-employee-btn" onclick="addEmployee()">➕ Add Employee</button>
+            </div>
+
+            <div id="employeeList" class="employee-list"></div>
+
+            <button type="button" class="calculate-all-btn" onclick="calculateAll()" id="calculateBtn" style="display: none;">
+                💰 Calculate All Salaries
+            </button>
+        </div>
+
+        <div id="resultsTab" class="tab-content">
+            <div class="results-section" id="resultsSection">
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="title">Total Employees</div>
+                        <div class="value" id="totalEmployees">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="title">Total Packages</div>
+                        <div class="value" id="totalPackages">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="title">Total Payroll</div>
+                        <div class="value" id="totalPayroll">₦0</div>
+                    </div>
+                </div>
+
+                <div id="employeeResults"></div>
+
+                <button type="button" class="export-btn" onclick="exportToExcel()">
+                    📥 Export to Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rates = {
+            jumia: {
+                rider: { packageRate: 400, baseSalary: 0 },
+                driver: { packageRate: 200, baseSalary: 60000 }
+            },
+            temu: {
+                rider: { packageRate: 200, baseSalary: 20000 }
+            },
+            cdcare: {
+                driver: { packageRate: 300, baseSalary: 60000 }
+            },
+            manager: {
+                manager: { packageRate: 0, baseSalary: 150000 }
+            },
+            cleaner: {
+                cleaner: { packageRate: 0, baseSalary: 40000 }
+            }
+        };
+
+        let employees = [];
+
+        const companySelect = document.getElementById('company');
+        const positionGroup = document.getElementById('positionGroup');
+        const positionSelect = document.getElementById('position');
+        const packagesGroup = document.getElementById('packagesGroup');
+
+        companySelect.addEventListener('change', function() {
+            const company = this.value;
+            positionSelect.innerHTML = '<option value="">-- Select --</option>';
+            
+            if (company) {
+                if (company === 'manager' || company === 'cleaner') {
+                    positionGroup.style.display = 'none';
+                    packagesGroup.classList.remove('active');
+                    document.getElementById('packages').value = '0';
+                    document.getElementById('packages').readOnly = true;
+                } else {
+                    positionGroup.style.display = 'block';
+                    packagesGroup.classList.add('active');
+                    document.getElementById('packages').readOnly = false;
+                    
+                    const positions = Object.keys(rates[company]);
+                    positions.forEach(pos => {
+                        const option = document.createElement('option');
+                        option.value = pos;
+                        option.textContent = pos.charAt(0).toUpperCase() + pos.slice(1);
+                        positionSelect.appendChild(option);
+                    });
+                }
+            } else {
+                positionGroup.style.display = 'none';
+                packagesGroup.classList.remove('active');
+            }
+        });
+
+        document.getElementById('workingDays').addEventListener('input', function() {
+            const daysWorkedInput = document.getElementById('daysWorked');
+            if (!daysWorkedInput.value) {
+                daysWorkedInput.value = this.value;
+            }
+        });
+
+        function addEmployee() {
+            const name = document.getElementById('employeeName').value.trim();
+            const company = document.getElementById('company').value;
+            const position = company === 'manager' || company === 'cleaner' ? company : document.getElementById('position').value;
+            const packages = parseInt(document.getElementById('packages').value) || 0;
+            const workingDays = parseInt(document.getElementById('workingDays').value);
+            const daysWorked = parseInt(document.getElementById('daysWorked').value);
+
+            if (!name) {
+                alert('Please enter employee name');
+                return;
+            }
+
+            if (!company) {
+                alert('Please select company/role');
+                return;
+            }
+
+            if (company !== 'manager' && company !== 'cleaner' && !position) {
+                alert('Please select position');
+                return;
+            }
+
+            if (!workingDays || !daysWorked) {
+                alert('Please enter working days');
+                return;
+            }
+
+            if (daysWorked > workingDays) {
+                alert('Days worked cannot exceed working days in month!');
+                return;
+            }
+
+            const employee = {
+                id: Date.now(),
+                name,
+                company,
+                position,
+                packages,
+                workingDays,
+                daysWorked
+            };
+
+            employees.push(employee);
+            renderEmployeeList();
+            clearForm();
+            document.getElementById('calculateBtn').style.display = 'block';
+        }
+
+        function removeEmployee(id) {
+            employees = employees.filter(emp => emp.id !== id);
+            renderEmployeeList();
+            if (employees.length === 0) {
+                document.getElementById('calculateBtn').style.display = 'none';
+            }
+        }
+
+        function renderEmployeeList() {
+            const list = document.getElementById('employeeList');
+            
+            if (employees.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+
+            list.innerHTML = employees.map(emp => `
+                <div class="employee-card">
+                    <div class="employee-header">
+                        <div>
+                            <div class="employee-name">${emp.name}</div>
+                            <div class="employee-role">${emp.company.charAt(0).toUpperCase() + emp.company.slice(1)} - ${emp.position.charAt(0).toUpperCase() + emp.position.slice(1)}</div>
+                        </div>
+                        <button class="remove-btn" onclick="removeEmployee(${emp.id})" title="Remove">🗑️</button>
+                    </div>
+                    <div class="employee-details">
+                        ${emp.packages > 0 ? `<div class="detail-item">
+                            <span class="detail-label">Packages:</span>
+                            <span class="detail-value">${emp.packages}</span>
+                        </div>` : ''}
+                        <div class="detail-item">
+                            <span class="detail-label">Days Worked:</span>
+                            <span class="detail-value">${emp.daysWorked}/${emp.workingDays}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearForm() {
+            document.getElementById('employeeName').value = '';
+            document.getElementById('company').value = '';
+            document.getElementById('position').value = '';
+            document.getElementById('packages').value = '';
+            document.getElementById('workingDays').value = '';
+            document.getElementById('daysWorked').value = '';
+            positionGroup.style.display = 'none';
+            packagesGroup.classList.remove('active');
+        }
+
+        function calculateAll() {
+            if (employees.length === 0) {
+                alert('Please add employees first');
+                return;
+            }
+
+            const results = employees.map(emp => {
+                const rate = rates[emp.company][emp.position];
+                const packageEarnings = emp.packages * rate.packageRate;
+                const proratedSalary = (rate.baseSalary / emp.workingDays) * emp.daysWorked;
+                const totalSalary = packageEarnings + proratedSalary;
+
+                return {
+                    ...emp,
+                    rate: rate.packageRate,
+                    baseSalary: rate.baseSalary,
+                    packageEarnings,
+                    proratedSalary,
+                    totalSalary
+                };
+            });
+
+            displayResults(results);
+            switchTab('results');
+        }
+
+        function displayResults(results) {
+            const totalEmployees = results.length;
+            const totalPackages = results.reduce((sum, emp) => sum + emp.packages, 0);
+            const totalPayroll = results.reduce((sum, emp) => sum + emp.totalSalary, 0);
+
+            document.getElementById('totalEmployees').textContent = totalEmployees;
+            document.getElementById('totalPackages').textContent = totalPackages.toLocaleString();
+            document.getElementById('totalPayroll').textContent = `₦${Math.round(totalPayroll).toLocaleString()}`;
+
+            const resultsHTML = results.map(emp => `
+                <div class="employee-card">
+                    <div class="employee-header">
+                        <div>
+                            <div class="employee-name">${emp.name}</div>
+                            <div class="employee-role">${emp.company.charAt(0).toUpperCase() + emp.company.slice(1)} - ${emp.position.charAt(0).toUpperCase() + emp.position.slice(1)}</div>
+                        </div>
+                    </div>
+                    <div class="employee-details">
+                        ${emp.packages > 0 ? `
+                        <div class="detail-item">
+                            <span class="detail-label">Packages Delivered:</span>
+                            <span class="detail-value">${emp.packages.toLocaleString()}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Rate per Package:</span>
+                            <span class="detail-value">₦${emp.rate.toLocaleString()}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Package Earnings:</span>
+                            <span class="detail-value">₦${Math.round(emp.packageEarnings).toLocaleString()}</span>
+                        </div>
+                        ` : ''}
+                        ${emp.baseSalary > 0 ? `
+                        <div class="detail-item">
+                            <span class="detail-label">Base Salary (Prorated):</span>
+                            <span class="detail-value">₦${Math.round(emp.proratedSalary).toLocaleString()} (${emp.daysWorked}/${emp.workingDays} days)</span>
+                        </div>
+                        ` : ''}
+                        <div class="detail-item">
+                            <span class="detail-label">Days Worked:</span>
+                            <span class="detail-value">${emp.daysWorked}/${emp.workingDays}</span>
+                        </div>
+                    </div>
+                    <div class="total-salary-card">
+                        <div class="label">TOTAL SALARY</div>
+                        <div class="amount">₦${Math.round(emp.totalSalary).toLocaleString()}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('employeeResults').innerHTML = resultsHTML;
+            document.getElementById('resultsSection').classList.add('active');
+        }
+
+        function exportToExcel() {
+            if (employees.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const results = employees.map(emp => {
+                const rate = rates[emp.company][emp.position];
+                const packageEarnings = emp.packages * rate.packageRate;
+                const proratedSalary = (rate.baseSalary / emp.workingDays) * emp.daysWorked;
+                const totalSalary = packageEarnings + proratedSalary;
+
+                return {
+                    'Employee Name': emp.name,
+                    'Company': emp.company.charAt(0).toUpperCase() + emp.company.slice(1),
+                    'Position': emp.position.charAt(0).toUpperCase() + emp.position.slice(1),
+                    'Packages Delivered': emp.packages,
+                    'Rate per Package': rate.packageRate,
+                    'Package Earnings': Math.round(packageEarnings),
+                    'Base Salary (Monthly)': rate.baseSalary,
+                    'Working Days in Month': emp.workingDays,
+                    'Days Worked': emp.daysWorked,
+                    'Prorated Base Salary': Math.round(proratedSalary),
+                    'Total Salary': Math.round(totalSalary)
+                };
+            });
+
+            // Add summary row
+            const totalPackages = results.reduce((sum, emp) => sum + emp['Packages Delivered'], 0);
+            const totalPayroll = results.reduce((sum, emp) => sum + emp['Total Salary'], 0);
+            
+            results.push({});
+            results.push({
+                'Employee Name': 'SUMMARY',
+                'Company': '',
+                'Position': '',
+                'Packages Delivered': totalPackages,
+                'Rate per Package': '',
+                'Package Earnings': '',
+                'Base Salary (Monthly)': '',
+                'Working Days in Month': '',
+                'Days Worked': '',
+                'Prorated Base Salary': '',
+                'Total Salary': totalPayroll
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(results);
+            
+            // Set column widths
+            const colWidths = [
+                { wch: 20 }, // Employee Name
+                { wch: 12 }, // Company
+                { wch: 12 }, // Position
+                { wch: 12 }, // Packages
+                { wch: 15 }, // Rate
+                { wch: 15 }, // Package Earnings
+                { wch: 18 }, // Base Salary
+                { wch: 18 }, // Working Days
+                { wch: 12 }, // Days Worked
+                { wch: 18 }, // Prorated
+                { wch: 15 }  // Total
+            ];
+            worksheet['!cols'] = colWidths;
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Salary Report');
+
+            const date = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(workbook, `Salary_Report_${date}.xlsx`);
+        }
+
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+
+            if (tab === 'add') {
+                tabs[0].classList.add('active');
+                document.getElementById('addTab').classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('resultsTab').classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>
